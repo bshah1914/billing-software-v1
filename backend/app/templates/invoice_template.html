@@ -1,0 +1,564 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Invoice {{ invoice.invoice_number }}</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Helvetica Neue', Helvetica, Arial, sans-serif;
+            font-size: 13px;
+            color: #1a1a2e;
+            line-height: 1.5;
+            background: #ffffff;
+        }
+
+        .invoice-container {
+            max-width: 800px;
+            margin: 0 auto;
+            padding: 40px;
+        }
+
+        /* --- Header --- */
+        .header {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            margin-bottom: 40px;
+            padding-bottom: 20px;
+            border-bottom: 3px solid {{ company.brand_color or '#2563EB' }};
+        }
+
+        .company-info {
+            flex: 1;
+        }
+
+        .company-logo {
+            max-height: 60px;
+            max-width: 200px;
+            margin-bottom: 10px;
+        }
+
+        .company-name {
+            font-size: 22px;
+            font-weight: 700;
+            color: {{ company.brand_color or '#2563EB' }};
+            margin-bottom: 6px;
+        }
+
+        .company-details {
+            font-size: 11px;
+            color: #6b7280;
+            line-height: 1.6;
+        }
+
+        .invoice-title-block {
+            text-align: right;
+        }
+
+        .invoice-title {
+            font-size: 32px;
+            font-weight: 700;
+            color: {{ company.brand_color or '#2563EB' }};
+            letter-spacing: 2px;
+            margin-bottom: 8px;
+        }
+
+        .invoice-meta {
+            font-size: 12px;
+            color: #4b5563;
+        }
+
+        .invoice-meta td {
+            padding: 2px 0;
+        }
+
+        .invoice-meta td:first-child {
+            text-align: right;
+            padding-right: 12px;
+            font-weight: 600;
+            color: #6b7280;
+        }
+
+        .status-badge {
+            display: inline-block;
+            padding: 3px 12px;
+            border-radius: 12px;
+            font-size: 11px;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            margin-top: 6px;
+        }
+
+        .status-draft { background: #f3f4f6; color: #6b7280; }
+        .status-sent { background: #dbeafe; color: #2563eb; }
+        .status-paid { background: #d1fae5; color: #059669; }
+        .status-overdue { background: #fee2e2; color: #dc2626; }
+        .status-partially_paid { background: #fef3c7; color: #d97706; }
+        .status-cancelled { background: #f3f4f6; color: #9ca3af; }
+
+        /* --- Bill To / Ship To --- */
+        .addresses {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 30px;
+        }
+
+        .address-block {
+            flex: 1;
+        }
+
+        .address-block:last-child {
+            text-align: right;
+        }
+
+        .address-label {
+            font-size: 10px;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            color: #9ca3af;
+            font-weight: 600;
+            margin-bottom: 6px;
+        }
+
+        .address-name {
+            font-size: 15px;
+            font-weight: 700;
+            color: #1a1a2e;
+            margin-bottom: 4px;
+        }
+
+        .address-details {
+            font-size: 12px;
+            color: #4b5563;
+            line-height: 1.6;
+        }
+
+        .gst-info {
+            font-size: 11px;
+            color: #6b7280;
+            margin-top: 4px;
+        }
+
+        /* --- Line Items Table --- */
+        .items-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-bottom: 30px;
+        }
+
+        .items-table thead th {
+            background: {{ company.brand_color or '#2563EB' }};
+            color: #ffffff;
+            padding: 10px 12px;
+            font-size: 11px;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            text-align: left;
+        }
+
+        .items-table thead th:first-child {
+            border-radius: 6px 0 0 0;
+        }
+
+        .items-table thead th:last-child {
+            border-radius: 0 6px 0 0;
+            text-align: right;
+        }
+
+        .items-table thead th.text-right {
+            text-align: right;
+        }
+
+        .items-table thead th.text-center {
+            text-align: center;
+        }
+
+        .items-table tbody td {
+            padding: 10px 12px;
+            border-bottom: 1px solid #e5e7eb;
+            font-size: 12px;
+            vertical-align: top;
+        }
+
+        .items-table tbody tr:nth-child(even) {
+            background: #f9fafb;
+        }
+
+        .items-table tbody td.text-right {
+            text-align: right;
+        }
+
+        .items-table tbody td.text-center {
+            text-align: center;
+        }
+
+        .item-description {
+            font-weight: 600;
+            color: #1a1a2e;
+        }
+
+        .item-hsn {
+            font-size: 10px;
+            color: #9ca3af;
+        }
+
+        /* --- Summary Section --- */
+        .summary-section {
+            display: flex;
+            justify-content: flex-end;
+            margin-bottom: 30px;
+        }
+
+        .summary-table {
+            width: 320px;
+            border-collapse: collapse;
+        }
+
+        .summary-table td {
+            padding: 6px 12px;
+            font-size: 12px;
+        }
+
+        .summary-table td:first-child {
+            color: #6b7280;
+            text-align: right;
+        }
+
+        .summary-table td:last-child {
+            text-align: right;
+            font-weight: 500;
+            color: #1a1a2e;
+        }
+
+        .summary-table .subtotal-row td {
+            border-bottom: 1px solid #e5e7eb;
+            padding-bottom: 10px;
+        }
+
+        .summary-table .tax-row td {
+            font-size: 11px;
+            color: #6b7280;
+            padding: 4px 12px;
+        }
+
+        .summary-table .tax-row td:last-child {
+            color: #4b5563;
+            font-weight: 400;
+        }
+
+        .summary-table .total-row td {
+            border-top: 2px solid {{ company.brand_color or '#2563EB' }};
+            padding-top: 10px;
+            font-size: 16px;
+            font-weight: 700;
+            color: {{ company.brand_color or '#2563EB' }};
+        }
+
+        .summary-table .paid-row td {
+            color: #059669;
+            font-size: 12px;
+        }
+
+        .summary-table .due-row td {
+            font-size: 14px;
+            font-weight: 700;
+            color: #dc2626;
+            border-top: 1px dashed #e5e7eb;
+            padding-top: 8px;
+        }
+
+        /* --- Amount in Words --- */
+        .amount-words {
+            background: #f9fafb;
+            border: 1px solid #e5e7eb;
+            border-radius: 6px;
+            padding: 12px 16px;
+            margin-bottom: 30px;
+            font-size: 12px;
+        }
+
+        .amount-words-label {
+            font-size: 10px;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            color: #9ca3af;
+            font-weight: 600;
+            margin-bottom: 2px;
+        }
+
+        /* --- Notes & Terms --- */
+        .footer-section {
+            display: flex;
+            justify-content: space-between;
+            gap: 40px;
+            margin-bottom: 30px;
+        }
+
+        .footer-block {
+            flex: 1;
+        }
+
+        .footer-block-title {
+            font-size: 11px;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            color: {{ company.brand_color or '#2563EB' }};
+            font-weight: 700;
+            margin-bottom: 8px;
+            padding-bottom: 4px;
+            border-bottom: 1px solid #e5e7eb;
+        }
+
+        .footer-block-content {
+            font-size: 11px;
+            color: #6b7280;
+            line-height: 1.7;
+            white-space: pre-line;
+        }
+
+        /* --- Bottom Bar --- */
+        .bottom-bar {
+            text-align: center;
+            padding-top: 20px;
+            border-top: 2px solid {{ company.brand_color or '#2563EB' }};
+            font-size: 11px;
+            color: #9ca3af;
+        }
+
+        .bottom-bar strong {
+            color: {{ company.brand_color or '#2563EB' }};
+        }
+
+        /* --- Print Styles --- */
+        @media print {
+            body { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+            .invoice-container { padding: 20px; }
+        }
+
+        @page {
+            size: A4;
+            margin: 15mm;
+        }
+    </style>
+</head>
+<body>
+    <div class="invoice-container">
+
+        <!-- Header -->
+        <div class="header">
+            <div class="company-info">
+                {% if company.logo_url %}
+                <img src="{{ company.logo_url }}" alt="{{ company.name }}" class="company-logo">
+                {% endif %}
+                <div class="company-name">{{ company.name }}</div>
+                <div class="company-details">
+                    {% if company.address_line1 %}{{ company.address_line1 }}<br>{% endif %}
+                    {% if company.address_line2 %}{{ company.address_line2 }}<br>{% endif %}
+                    {% if company.city %}{{ company.city }}{% endif %}{% if company.state %}, {{ company.state }}{% endif %}{% if company.pincode %} - {{ company.pincode }}{% endif %}<br>
+                    {% if company.country %}{{ company.country }}<br>{% endif %}
+                    {% if company.phone %}Phone: {{ company.phone }}<br>{% endif %}
+                    {% if company.email %}Email: {{ company.email }}<br>{% endif %}
+                    {% if company.website %}Web: {{ company.website }}{% endif %}
+                </div>
+                {% if company.gst_number %}
+                <div class="gst-info">GSTIN: {{ company.gst_number }}</div>
+                {% endif %}
+                {% if company.pan_number %}
+                <div class="gst-info">PAN: {{ company.pan_number }}</div>
+                {% endif %}
+                {% if company.cin_number %}
+                <div class="gst-info">CIN: {{ company.cin_number }}</div>
+                {% endif %}
+            </div>
+            <div class="invoice-title-block">
+                <div class="invoice-title">INVOICE</div>
+                <table class="invoice-meta" style="margin-left: auto;">
+                    <tr>
+                        <td>Invoice No:</td>
+                        <td><strong>{{ invoice.invoice_number }}</strong></td>
+                    </tr>
+                    <tr>
+                        <td>Issue Date:</td>
+                        <td>{{ invoice.issue_date.strftime('%d %b %Y') if invoice.issue_date else '' }}</td>
+                    </tr>
+                    <tr>
+                        <td>Due Date:</td>
+                        <td>{{ invoice.due_date.strftime('%d %b %Y') if invoice.due_date else '' }}</td>
+                    </tr>
+                </table>
+                <div>
+                    <span class="status-badge status-{{ invoice.status }}">{{ invoice.status | replace('_', ' ') | upper }}</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- Addresses -->
+        <div class="addresses">
+            <div class="address-block">
+                <div class="address-label">Bill To</div>
+                <div class="address-name">{{ client.name }}</div>
+                <div class="address-details">
+                    {% if client.contact_person %}Attn: {{ client.contact_person }}<br>{% endif %}
+                    {% if client.billing_address %}{{ client.billing_address }}<br>{% endif %}
+                    {% if client.city %}{{ client.city }}{% endif %}{% if client.state %}, {{ client.state }}{% endif %}{% if client.pincode %} - {{ client.pincode }}{% endif %}
+                    {% if client.city or client.state or client.pincode %}<br>{% endif %}
+                    {% if client.country %}{{ client.country }}<br>{% endif %}
+                    {% if client.phone %}Phone: {{ client.phone }}<br>{% endif %}
+                    {% if client.email %}Email: {{ client.email }}{% endif %}
+                </div>
+                {% if client.gst_number %}
+                <div class="gst-info">GSTIN: {{ client.gst_number }}</div>
+                {% endif %}
+                {% if client.pan_number %}
+                <div class="gst-info">PAN: {{ client.pan_number }}</div>
+                {% endif %}
+            </div>
+            {% if client.shipping_address %}
+            <div class="address-block">
+                <div class="address-label">Ship To</div>
+                <div class="address-details">
+                    {{ client.shipping_address }}<br>
+                    {% if client.city %}{{ client.city }}{% endif %}{% if client.state %}, {{ client.state }}{% endif %}{% if client.pincode %} - {{ client.pincode }}{% endif %}
+                    {% if client.city or client.state or client.pincode %}<br>{% endif %}
+                    {% if client.country %}{{ client.country }}{% endif %}
+                </div>
+            </div>
+            {% endif %}
+        </div>
+
+        <!-- Line Items -->
+        <table class="items-table">
+            <thead>
+                <tr>
+                    <th style="width: 5%;">#</th>
+                    <th style="width: 30%;">Description</th>
+                    <th class="text-center" style="width: 10%;">HSN/SAC</th>
+                    <th class="text-center" style="width: 8%;">Qty</th>
+                    <th class="text-right" style="width: 12%;">Unit Price</th>
+                    <th class="text-center" style="width: 8%;">GST %</th>
+                    <th class="text-right" style="width: 12%;">GST Amt</th>
+                    <th class="text-right" style="width: 15%;">Total</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for item in items %}
+                <tr>
+                    <td>{{ loop.index }}</td>
+                    <td>
+                        <div class="item-description">{{ item.description }}</div>
+                        {% if item.unit %}<span class="item-hsn">Unit: {{ item.unit }}</span>{% endif %}
+                    </td>
+                    <td class="text-center">{{ item.hsn_sac_code or '-' }}</td>
+                    <td class="text-center">{{ item.quantity }}</td>
+                    <td class="text-right">{{ '{:,.2f}'.format(item.unit_price) }}</td>
+                    <td class="text-center">{{ item.gst_rate }}%</td>
+                    <td class="text-right">{{ '{:,.2f}'.format(item.cgst_amount + item.sgst_amount + item.igst_amount) }}</td>
+                    <td class="text-right">{{ '{:,.2f}'.format(item.total_amount) }}</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+
+        <!-- Tax Breakdown & Summary -->
+        <div class="summary-section">
+            <table class="summary-table">
+                <tr class="subtotal-row">
+                    <td>Subtotal:</td>
+                    <td>{{ invoice.currency }} {{ '{:,.2f}'.format(invoice.subtotal) }}</td>
+                </tr>
+                {% if invoice.discount_amount and invoice.discount_amount > 0 %}
+                <tr>
+                    <td>Discount{% if invoice.discount_type == 'percentage' %} ({{ invoice.discount_value }}%){% endif %}:</td>
+                    <td>- {{ invoice.currency }} {{ '{:,.2f}'.format(invoice.discount_amount) }}</td>
+                </tr>
+                <tr>
+                    <td>Taxable Amount:</td>
+                    <td>{{ invoice.currency }} {{ '{:,.2f}'.format(invoice.taxable_amount) }}</td>
+                </tr>
+                {% endif %}
+                {% if invoice.cgst_amount and invoice.cgst_amount > 0 %}
+                <tr class="tax-row">
+                    <td>CGST:</td>
+                    <td>{{ invoice.currency }} {{ '{:,.2f}'.format(invoice.cgst_amount) }}</td>
+                </tr>
+                {% endif %}
+                {% if invoice.sgst_amount and invoice.sgst_amount > 0 %}
+                <tr class="tax-row">
+                    <td>SGST:</td>
+                    <td>{{ invoice.currency }} {{ '{:,.2f}'.format(invoice.sgst_amount) }}</td>
+                </tr>
+                {% endif %}
+                {% if invoice.igst_amount and invoice.igst_amount > 0 %}
+                <tr class="tax-row">
+                    <td>IGST:</td>
+                    <td>{{ invoice.currency }} {{ '{:,.2f}'.format(invoice.igst_amount) }}</td>
+                </tr>
+                {% endif %}
+                {% if invoice.total_tax and invoice.total_tax > 0 %}
+                <tr>
+                    <td>Total Tax:</td>
+                    <td>{{ invoice.currency }} {{ '{:,.2f}'.format(invoice.total_tax) }}</td>
+                </tr>
+                {% endif %}
+                <tr class="total-row">
+                    <td>Total Amount:</td>
+                    <td>{{ invoice.currency }} {{ '{:,.2f}'.format(invoice.total_amount) }}</td>
+                </tr>
+                {% if invoice.amount_paid and invoice.amount_paid > 0 %}
+                <tr class="paid-row">
+                    <td>Amount Paid:</td>
+                    <td>{{ invoice.currency }} {{ '{:,.2f}'.format(invoice.amount_paid) }}</td>
+                </tr>
+                <tr class="due-row">
+                    <td>Amount Due:</td>
+                    <td>{{ invoice.currency }} {{ '{:,.2f}'.format(invoice.amount_due) }}</td>
+                </tr>
+                {% endif %}
+            </table>
+        </div>
+
+        <!-- Notes & Terms -->
+        <div class="footer-section">
+            {% if invoice.notes %}
+            <div class="footer-block">
+                <div class="footer-block-title">Notes</div>
+                <div class="footer-block-content">{{ invoice.notes }}</div>
+            </div>
+            {% endif %}
+            {% if invoice.terms_and_conditions %}
+            <div class="footer-block">
+                <div class="footer-block-title">Terms & Conditions</div>
+                <div class="footer-block-content">{{ invoice.terms_and_conditions }}</div>
+            </div>
+            {% else %}
+            <div class="footer-block">
+                <div class="footer-block-title">Terms & Conditions</div>
+                <div class="footer-block-content">
+1. Payment is due by the date specified on this invoice.
+2. Late payments may incur interest at 1.5% per month.
+3. Please include the invoice number in your payment reference.
+4. All disputes must be raised within 7 days of receipt.
+                </div>
+            </div>
+            {% endif %}
+        </div>
+
+        <!-- Bottom Bar -->
+        <div class="bottom-bar">
+            <p>Thank you for your business!</p>
+            <p><strong>{{ company.name }}</strong>{% if company.email %} | {{ company.email }}{% endif %}{% if company.phone %} | {{ company.phone }}{% endif %}{% if company.website %} | {{ company.website }}{% endif %}</p>
+            <p style="margin-top: 4px; font-size: 10px;">This is a computer-generated invoice and does not require a physical signature.</p>
+        </div>
+
+    </div>
+</body>
+</html>
